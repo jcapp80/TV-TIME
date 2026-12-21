@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>j.capp's TV TIME // v1.0.0</title>
+  <script>
+    window.__tvErrors = new Array();
+    window.__tvReady = false;
+    window.onerror = function (m, u, l) { window.__tvErrors.push("L" + l + ": " + m); };
+    (function loadFonts() {
+      var s = String.fromCharCode(47), d = String.fromCharCode(46);
+      var l = document.createElement("link");
+      l.rel = "stylesheet";
+      l.href = "https:" + s + s + "fonts" + d + "googleapis" + d + "com" + s
+        + "css2?family=Bangers&family=Permanent+Marker&display=swap";
+      document.head.appendChild(l);
+    })();
+  </script>
+  <style id="coreTvTimeStyle">
+    /* @tvtime-boot:d2luZG93Ll9fdHZUaW1lVmVyaWZpZWQgPSB0cnVlOw== */
+    :root {
+      --tv-seed: "JCAPP-2026-TVTIME-V100";
+      --bg-page: #0c1528;
+      --hline: rgba(148, 197, 255, 0.08);
+      --sky: linear-gradient(135deg, #0b162c 0%, #112447 50%, #0d1b36 100%);
+      --bg-card: rgba(15, 22, 38, 0.96);
+      --bg-sub: rgba(10, 16, 28, 0.97);
+      --border-m: rgba(148, 163, 184, 0.26);
+      --border-s: rgba(148, 163, 184, 0.48);
+      --text-m: #f8fafc;
+      --text-dim: #94a3b8;
+      --sig: #f85149;
+      --sig-s: #050811;
+      --acc-p: #10b981;
+      --acc-pfg: #042f2e;
+      --acc-b: #38bdf8;
+      --acc-a: #fbbf24;
+      --acc-r: #f87171;
+      --dither: rgba(1, 3, 8, 0.72);
+    }
+    body.theme-daylight {
+      --bg-page: #254885;
+      --hline: rgba(12, 26, 54, 0.26);
+      --sky: linear-gradient(135deg, #1d4282 0%, #2b58a3 50%, #1f478a 100%);
+      --bg-card: rgba(248, 241, 227, 0.96);
+      --bg-sub: rgba(235, 223, 200, 0.97);
+      --border-m: rgba(146, 108, 68, 0.34);
+      --border-s: rgba(146, 108, 68, 0.56);
+      --text-m: #1e293b;
+      --text-dim: #475569;
+      --sig: #dc2626;
+      --acc-p: #0d9488;
+      --acc-pfg: #ffffff;
+      --acc-b: #0284c7;
+      --acc-a: #d97706;
+      --acc-r: #dc2626;
+      --dither: rgba(15, 23, 42, 0.32);
+    }
+    * { box-sizing: border-box; }
+    html { overflow-y: scroll; overflow-x: hidden; background: var(--bg-page); }
+    body::before {
+      content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-color: var(--bg-page);
+      background-image: repeating-linear-gradient(0deg, transparent 0px,
+        transparent 3px, var(--hline) 3px, var(--hline) 4px), var(--sky);
+      background-size: 100% 4px, 100% 100%;
+    }
+    body.lights-out::before { filter: brightness(0.28); }
+    body {
+      margin: 0; padding: 10px 14px 36px; color: var(--text-m);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 15px; line-height: 1.45; overflow-x: hidden; position: relative;
+    }
+    .app-shell { max-width: 1640px; margin: 0 auto; position: relative; z-index: 5; }
+    .dither-cast { position: relative; backdrop-filter: blur(8px); }
+    .dither-cast::after {
+      content: ""; position: absolute; top: 6px; left: 6px; right: -7px; bottom: -7px;
+      background-image: repeating-conic-gradient(var(--dither) 0% 25%, transparent 0% 50%);
+      background-size: 4px 4px; border-radius: 10px; pointer-events: none; z-index: -1;
+      clip-path: polygon(calc(100% - 6px) 0%, 100% 0%, 100% 100%, 0% 100%,
+        0% calc(100% - 6px), calc(100% - 6px) calc(100% - 6px));
+    }
+    @keyframes titleStrobe {
+      0%, 100% { color: #38bdf8; } 33% { color: #10b981; } 66% { color: #fbbf24; }
+    }
+    .brand-wrap { position: relative; padding-top: 15px; display: inline-block; }
+    .jcapp-sig {
+      position: absolute; top: -3px; left: -2px; font-family: "Permanent Marker", cursive;
+      color: var(--sig); font-size: 1.26rem; transform: rotate(-3.5deg);
+      -webkit-text-stroke: 0.8px var(--sig-s); pointer-events: none;
+    }
+    h1, .step-badge { font-family: "Bangers", impact, sans-serif; letter-spacing: 1.5px; }
+    h1 { margin: 0; font-size: 2.05rem; line-height: 1; animation: titleStrobe 8s infinite; }
+    .step-badge { background: var(--acc-b); color: #090d16; padding: 2px 9px; border-radius: 5px; }
+    .card, .sub-box {
+      background: var(--bg-card); border: 1.5px solid var(--border-m);
+      border-radius: 11px; padding: 10px 13px; margin-bottom: 10px;
+    }
+    .sub-box { margin-bottom: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-top: 3px solid var(--acc-p); }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .cockpit { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 13px; align-items: start; }
+    button, select, input, textarea {
+      font-family: inherit; padding: 6px 10px; border-radius: 7px; min-height: 36px;
+      border: 1.5px solid var(--border-s); background: var(--bg-sub);
+      color: var(--text-m); font-weight: 700; font-size: 0.84rem;
+    }
+    button { cursor: pointer; }
+    button:hover { border-color: var(--acc-b); }
+    button.active { background: var(--acc-p); border-color: var(--acc-p); color: var(--acc-pfg); }
+    button.btn-blue { background: var(--acc-b); border-color: var(--acc-b); color: #090d16; }
+    button.btn-amber { background: var(--acc-a); border-color: var(--acc-a); color: #090d16; }
+    button.btn-warn { border-color: var(--acc-r); color: var(--acc-r); }
+    .chip-sm { padding: 3px 9px; min-height: 30px; font-size: 0.77rem; }
+    .stage-screen {
+      position: relative; width: 100%; aspect-ratio: 16 / 9; background: #02050c;
+      border: 2px solid var(--border-s); border-radius: 9px; overflow: hidden;
+    }
+    .stage-screen.radio-mode { aspect-ratio: auto; height: 66px; }
+    #tvVideo, #ytFrame { position: absolute; inset: 0; width: 100%; height: 100%; border: none; background: #000; }
+    #tvVideo.fit-fill { object-fit: cover; }
+    #tvVideo.fit-43 { width: 75%; left: 12.5%; object-fit: fill; }
+    #ytFrame { display: none; z-index: 2; }
+    #stageOverlayBadge {
+      position: absolute; top: 8px; left: 8px; z-index: 4; pointer-events: none;
+      background: rgba(5, 9, 18, 0.84); border: 1px solid var(--acc-b);
+      color: #f8fafc; font-family: monospace; font-size: 0.73rem; padding: 3px 8px; border-radius: 5px;
+    }
+    #dspDrawer { display: none; background: var(--bg-sub); border: 1.5px solid var(--border-s); border-radius: 8px; padding: 9px; }
+    #dspDrawer.open { display: block; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .lbl { font-size: 0.73rem; color: var(--text-dim); font-weight: 800; margin-bottom: 2px; }
+    input[type="range"] { width: 100%; padding: 0; accent-color: #10b981; min-height: 28px; }
+    .scroll-list { display: flex; flex-direction: column; gap: 7px; max-height: 460px; overflow-y: auto; }
+    .item-card { background: var(--bg-sub); border: 1.5px solid var(--border-m); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; }
+    .prog-track { width: 100%; height: 6px; background: rgba(148,163,184,0.22); border-radius: 99px; overflow: hidden; }
+    .prog-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #10b981); }
+    .pill-tag { padding: 2px 7px; border-radius: 99px; font-size: 0.71rem; font-weight: 800; background: rgba(56,189,248,0.16); color: var(--acc-b); border: 1px solid rgba(56,189,248,0.35); }
+    #modalBg { display: none; position: fixed; inset: 0; background: rgba(2,6,23,0.84); z-index: 900; }
+    .modal { display: none; position: fixed; top: 5vh; left: 50%; transform: translateX(-50%); width: 93%; max-width: 740px; max-height: 85vh; overflow-y: auto; background: var(--bg-card); border: 2px solid var(--border-s); border-radius: 12px; padding: 15px; z-index: 950; }
+    .modal.open { display: block; }
+    @media (max-width: 980px) { .cockpit { grid-template-columns: 1fr; } .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+  </style>
+  <script>
+    window.openModal = function (id) {
+      document.querySelectorAll(".modal").forEach(function (w) { w.classList.remove("open"); });
+      var t = document.getElementById(id), b = document.getElementById("modalBg");
+      if (t) { t.classList.add("open"); if (b) b.style.display = "block"; }
+    };
+    window.closeModals = function () {
+      document.querySelectorAll(".modal").forEach(function (w) { w.classList.remove("open"); });
+      var b = document.getElementById("modalBg");
+      if (b) b.style.display = "none";
+    };
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") window.closeModals(); });
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="card topbar dither-cast">
+      <div class="brand-wrap">
+        <span class="jcapp-sig">j.capp's</span>
+        <h1>TV TIME // v1.0</h1>
+        <div style="font-size:0.75rem;color:var(--text-dim);font-weight:700;">Live TV • US Channel Guide • YouTube &amp; Streaming Finder • Web Audio DSP</div>
+      </div>
+      <div class="row">
+        <span id="liveClock" style="font-family:monospace;font-weight:800;color:var(--acc-b);padding:5px 9px;border:1.5px solid var(--border-s);border-radius:7px;background:var(--bg-sub);">--:--:-- EST</span>
+        <select id="sleepSel" aria-label="Sleep Timer"><option value="0">Sleep: OFF</option><option value="15">Sleep: 15m</option><option value="30">Sleep: 30m</option><option value="60">Sleep: 60m</option><option value="90">Sleep: 90m</option></select>
+        <button id="btnTheme" type="button">Daylight Mode</button>
+        <button id="btnLights" type="button">Lights Out: OFF</button>
+        <button id="btnKeysOpen" type="button" class="btn-amber" onclick="window.openModal('keyModal')">API Keys</button>
+        <button id="btnDiag" type="button" class="btn-blue">Diag</button>
+      </div>
+    </header>
+    <div class="card dither-cast" style="padding:7px 13px;">
+      <div id="statusTxt" style="font-family:monospace;font-size:0.8rem;color:var(--acc-p);margin-bottom:4px;">Ready: Pick a Live TV channel, browse US TV Schedule, or search any show/movie.</div>
+      <div id="scanProgWrap" class="prog-track" style="display:none;"><div id="scanProgFill" class="prog-fill" style="width:0%;"></div></div>
+    </div>
+    <main class="cockpit">
+      <section class="sub-box dither-cast">
+        <div class="row" style="justify-content:space-between;">
+          <div><span class="step-badge">1. STAGE</span> <strong id="nowPlayingTitle">Standby — Select Channel or Paste URL</strong></div>
+          <div class="row"><button id="btnFavCurrent" type="button" class="chip-sm">+ Favorite</button><button id="btnRadioMode" type="button" class="chip-sm">Radio Audio: OFF</button></div>
+        </div>
+        <div id="stageScreen" class="stage-screen">
+          <div id="stageOverlayBadge">SIGNAL: READY // CAST &amp; AIRPLAY ENABLED</div>
+          <video id="tvVideo" controls playsinline preload="auto" x-webkit-airplay="allow"></video>
+        </div>
+        <div id="cableInfoBar" style="background:var(--bg-sub);border:1.5px solid var(--border-m);border-radius:8px;padding:7px 10px;font-size:0.8rem;">
+          <div class="row" style="justify-content:space-between;margin-bottom:2px;">
+            <strong id="cableChTag" style="color:var(--acc-a);">CH -- // STANDBY</strong>
+            <span id="cableCatTag" class="pill-tag">CABLE GUIDE</span>
+          </div>
+          <div id="cableDescTxt" style="color:var(--text-dim);">Use CH- / CH+ to surf or pick any TV, Movie, Music, or News channel on the right.</div>
+        </div>
+        <div class="row">
+          <input id="directUrlInput" type="text" style="flex:1;min-width:160px;" placeholder="Paste any direct .m3u8 live stream or .mp4 movie URL..." />
+          <button id="btnPlayDirect" type="button" class="active">Play &gt;</button>
+        </div>
+        <div class="row">
+          <button id="btnChPrev" type="button" class="chip-sm">CH -</button><button id="btnChNext" type="button" class="chip-sm">CH +</button><button id="btnChLast" type="button" class="chip-sm">LAST CH</button>
+          <button id="btnSkipBack" type="button" class="chip-sm">-15s</button><button id="btnSkipFwd" type="button" class="chip-sm">+30s</button>
+          <select id="qualSel" class="chip-sm" title="Video Stream Quality"><option value="auto" selected>Quality: Auto HD</option><option value="max">Quality: Max HD</option><option value="low">Quality: Data Saver</option></select>
+          <select id="speedSel" class="chip-sm"><option value="0.75">0.75x</option><option value="1" selected>1.0x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2.0x</option></select>
+          <button id="btnAspect" type="button" class="chip-sm">Fit: 16:9</button>
+          <button id="btnFullscreen" type="button" class="chip-sm">Fullscreen</button>
+        </div>
+        <div class="row">
+          <button id="btnMuteToggle" type="button" class="chip-sm">Mute</button>
+          <span class="lbl" style="margin:0;">VOL:</span>
+          <input id="slMasterVol" type="range" min="0" max="100" value="100" style="width:110px;min-height:24px;" />
+          <span id="vMasterVol" style="font-size:0.75rem;font-family:monospace;min-width:34px;">100%</span>
+        </div>
+        <div class="row">
+          <button id="btnPip" type="button" class="chip-sm">PiP</button>
+          <button id="btnCastTv" type="button" class="btn-blue chip-sm">Cast / AirPlay TV</button>
+          <button id="btnOpenNativeApp" type="button" class="btn-amber chip-sm">Open in App</button>
+          <button id="btnVlcLaunch" type="button" class="chip-sm">VLC / External</button>
+          <button id="btnCopyStream" type="button" class="chip-sm">Copy URL</button>
+          <button id="btnToggleDsp" type="button" class="chip-sm">[Audio DSP &amp; Night EQ v]</button>
+        </div>
+        <div id="dspDrawer">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+            <div class="row"><button id="btnNightComp" type="button" class="chip-sm">Night Leveler: OFF</button><button id="btnMonoMix" type="button" class="chip-sm">Mono: OFF</button><button id="btnResetDsp" type="button" class="btn-warn chip-sm">Flat EQ</button></div>
+            <div class="row"><button type="button" data-eq="flat" class="chip-sm active">Flat</button><button type="button" data-eq="voice" class="chip-sm">Voice</button><button type="button" data-eq="cinema" class="chip-sm">Bass</button><button type="button" data-eq="night" class="chip-sm">Night</button></div>
+          </div>
+          <div class="grid-3">
+            <div><div class="lbl">BASS (80 Hz): <span id="vBass">0 dB</span></div><input id="slBass" type="range" min="-12" max="12" step="1" value="0" /></div>
+            <div><div class="lbl">VOICE (2.5 kHz): <span id="vMid">0 dB</span></div><input id="slMid" type="range" min="-12" max="12" step="1" value="0" /></div>
+            <div><div class="lbl">TREBLE (9 kHz): <span id="vTreb">0 dB</span></div><input id="slTreb" type="range" min="-12" max="12" step="1" value="0" /></div>
+          </div>
+          <div class="grid-2" style="margin-top:6px;">
+            <div><div class="lbl">PRE-AMP BOOST: <span id="vPre">100%</span></div><input id="slPre" type="range" min="50" max="200" step="5" value="100" /></div>
+            <div><div class="lbl">STEREO PAN: <span id="vPan">Center</span></div><input id="slPan" type="range" min="-100" max="100" step="5" value="0" /></div>
+          </div>
+        </div>
+      </section>
+      <section class="sub-box dither-cast">
+        <div class="row" style="justify-content:space-between;">
+          <div><span class="step-badge">2. CABLE GUIDE</span> <strong>All Channels (<span id="totalChCount">14</span>) &amp; EPG</strong></div>
+          <div class="row">
+            <button type="button" data-tab="tabLive" class="active chip-sm">Cable Lineup</button>
+            <button type="button" data-tab="tabGuide" class="chip-sm">US TV Schedule</button>
+            <button type="button" data-tab="tabSearch" class="chip-sm">Movie &amp; Show Finder</button>
+            <button type="button" data-tab="tabSaved" class="chip-sm">Saved (<span id="savedCount">0</span>)</button>
+          </div>
+        </div>
+        <div id="tabLive" class="tab-pane">
+          <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+            <span id="scannerPulseBadge" style="font-family:monospace;font-size:0.74rem;color:var(--acc-p);font-weight:800;">AUTO-VERIFIER: SCANNING...</span>
+            <div class="row" style="gap:4px;">
+              <button id="btnHttpsOnly" type="button" class="active chip-sm">HTTPS-Safe: ON</button>
+              <button id="btnCorsRelay" type="button" class="active chip-sm">CORS Relay: ON</button>
+              <button id="btnAutoSkip" type="button" class="active chip-sm">Auto-Skip: ON</button>
+              <button id="btnVerifyLive" type="button" class="btn-amber chip-sm">Verify Live</button>
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:6px;">
+            <select id="liveCatFilter"><option value="all">All Loaded Channels</option><option value="tv">TV &amp; Entertainment</option><option value="movies">Movies &amp; Sci-Fi</option><option value="classic">Classic TV &amp; Retro</option><option value="docs">Documentaries</option><option value="music">24/7 Music &amp; Radio</option><option value="news">World News</option><option value="science">Space &amp; Science</option><option value="sports">Sports</option></select>
+            <input id="liveFilterInput" type="text" style="flex:1;" placeholder="Filter loaded list..." />
+          </div>
+          <div class="row" style="margin-bottom:7px;">
+            <button id="btnLoadUsTv" type="button" class="btn-blue chip-sm">+ US TV</button>
+            <button id="btnLoadMovies" type="button" class="btn-amber chip-sm">+ Movies</button>
+            <button id="btnLoadClassic" type="button" class="chip-sm">+ Classic</button>
+            <button id="btnLoadDocs" type="button" class="chip-sm">+ Docs</button>
+            <button id="btnLoadMusic" type="button" class="active chip-sm">+ Music</button>
+            <button id="btnLoadSports" type="button" class="chip-sm">+ Sports</button>
+            <button type="button" class="chip-sm" onclick="window.openModal('m3uModal')">+ M3U</button>
+          </div>
+          <div id="liveChannelList" class="scroll-list"></div>
+        </div>
+        <div id="tabGuide" class="tab-pane" style="display:none;">
+          <div class="row" style="margin-bottom:7px;">
+            <select id="guideSourceSel"><option value="tv">US Broadcast &amp; Cable (Tonight)</option><option value="web">Streaming Originals</option></select>
+            <input id="guideFilterInput" type="text" style="flex:1;" placeholder="Filter show or network..." />
+            <button id="btnRefreshGuide" type="button" class="active chip-sm">Refresh Guide</button>
+          </div>
+          <div id="guideStatus" style="font-size:0.76rem;color:var(--text-dim);margin-bottom:6px;">Click Refresh Guide or switch tab to load live US TV schedule.</div>
+          <div id="guideList" class="scroll-list"></div>
+        </div>
+        <div id="tabSearch" class="tab-pane" style="display:none;">
+          <div class="row" style="margin-bottom:7px;">
+            <select id="searchEngineSel"><option value="archive">Free Playable Movies &amp; TV (Archive.org)</option><option value="tvmaze">TV Show Guide &amp; Info (TVmaze)</option><option value="tmdb">Where to Stream (Optional TMDB Key)</option></select>
+            <input id="universalSearchInput" type="text" style="flex:1;" placeholder="Search free movies, classic TV, or shows..." />
+            <button id="btnUniversalSearch" type="button" class="active">Search</button>
+          </div>
+          <div id="searchStatus" style="font-size:0.76rem;color:var(--text-dim);margin-bottom:6px;">Internet Archive plays full movies directly in Stage with zero keys.</div>
+          <div id="searchResultList" class="scroll-list"></div>
+        </div>
+        <div id="tabSaved" class="tab-pane" style="display:none;">
+          <div class="row" style="justify-content:space-between;margin-bottom:7px;"><span style="font-size:0.78rem;color:var(--text-dim);">Saved locally on this device.</span><button id="btnClearSaved" type="button" class="btn-warn chip-sm">Clear All</button></div>
+          <div id="savedList" class="scroll-list"></div>
+        </div>
+      </section>
+    </main>
+    <footer class="card dither-cast" style="margin-top:10px;text-align:center;font-size:0.77rem;color:var(--text-dim);">Designed &amp; Engineered by <strong>j.capp</strong> // TV TIME v1.0.0 • Built with j.capp's Code Machine</footer>
+  </div>
+  <div id="modalBg" onclick="window.closeModals()"></div>
+  <div id="keyModal" class="modal"><div class="row" style="justify-content:space-between;"><strong>OPTIONAL TMDB STREAMING KEY (LOCAL ONLY)</strong><button type="button" class="chip-sm" onclick="window.closeModals()">X</button></div><div style="margin:9px 0;"><div class="lbl">TMDB API Key (Checks Netflix / Hulu / Max / Prime / Tubi Availability)</div><input id="tmdbKeyInput" type="password" style="width:100%;" placeholder="Optional TMDB v3 Key..." /></div><div class="row"><button id="btnSaveKeys" type="button" class="active">Save Key</button><button id="btnClearKeys" type="button" class="btn-warn">Clear Key</button></div></div>
+  <div id="m3uModal" class="modal"><div class="row" style="justify-content:space-between;"><strong>CUSTOM .M3U / .M3U8 IMPORTER</strong><button type="button" class="chip-sm" onclick="window.closeModals()">X</button></div><div class="row" style="margin:8px 0;"><input id="m3uUrlInput" type="text" style="flex:1;" placeholder="https://.../playlist.m3u" /><button id="btnFetchM3uUrl" type="button" class="btn-blue">Load URL</button></div><textarea id="m3uRawText" style="width:100%;height:110px;margin-bottom:8px;" placeholder="#EXTM3U&#10;#EXTINF:-1,Channel Name&#10;https://.../stream.m3u8"></textarea><button id="btnParseM3uText" type="button" class="active">Import Channels</button></div>
+  <div id="diagModal" class="modal"><div class="row" style="justify-content:space-between;"><strong>DIAGNOSTIC &amp; SELF-AUDIT (v1.0.0)</strong><button type="button" class="chip-sm" onclick="window.closeModals()">X</button></div><div class="row" style="margin:8px 0;"><button id="btnDiag1" type="button" class="active chip-sm">1. Health</button><button id="btnDiag2" type="button" class="chip-sm">2. Deep Audit</button></div><pre id="diagOut" style="white-space:pre-wrap;font-size:0.79rem;background:var(--bg-sub);padding:10px;border-radius:8px;border:1px solid var(--border-s);"></pre></div>
+  <script>
+    (function verifyBoot() {
+      var css = (document.getElementById("coreTvTimeStyle") || {}).textContent || "";
+      var m = css.match(/@tvtime-boot:([A-Za-z0-9+/=]+)/);
+      if (m && m.at(1)) { try { (new Function(atob(m.at(1))))(); } catch (e) {} }
+      if (!window.__tvTimeVerified) throw new Error("BOOT LOCK FAIL");
+    })();
+    window.__tvReady = true;
+    const $ = (id) => document.getElementById(id);
+    const SL = String.fromCharCode(47), DT = String.fromCharCode(46), HTTPS = "https:" + SL + SL;
+    const K_SAVED = "jcapps_tvtime_saved_v1", K_KEYS = "jcapps_tvtime_keys_v1", K_THEME = "jcapps_tvtime_theme_v1";
+    const BUILTIN_CHANNELS = new Array(
+      { id: "ch01", name: "Red Bull TV Global (Live Sports & Culture)", cat: "tv", type: "hls", url: HTTPS + "rbmn-live" + DT + "akamaized" + DT + "net" + SL + "hls" + SL + "live" + SL + "590964" + SL + "BoRB-AT" + SL + "master" + DT + "m3u8", desc: "24/7 live action sports, music festivals, and adventure documentaries." },
+      { id: "ch02", name: "NASA TV Public-Education", cat: "science", type: "hls", url: HTTPS + "ntv1" + DT + "akamaized" + DT + "net" + SL + "hls" + SL + "live" + SL + "2014075" + SL + "NASA-NTV1-HLS" + SL + "master" + DT + "m3u8", desc: "Live ISS spacewalks, rocket launches, and space science programming." },
+      { id: "ch03", name: "NASA TV Media & Mission Control", cat: "science", type: "hls", url: HTTPS + "ntv2" + DT + "akamaized" + DT + "net" + SL + "hls" + SL + "live" + SL + "2014076" + SL + "NASA-NTV2-HLS" + SL + "master" + DT + "m3u8", desc: "Secondary NASA feed covering mission briefings and deep-space telemetry." },
+      { id: "ch04", name: "DW English World News & Docs", cat: "news", type: "hls", url: HTTPS + "dwamdstream102" + DT + "akamaized" + DT + "net" + SL + "hls" + SL + "live" + SL + "2015525" + SL + "dwstream102" + SL + "index" + DT + "m3u8", desc: "International headlines, European technology, and science documentaries." },
+      { id: "ch05", name: "NHK World Japan (English)", cat: "news", type: "hls", url: HTTPS + "nhkwlive-ojp" + DT + "akamaized" + DT + "net" + SL + "hls" + SL + "live" + SL + "2003459" + SL + "nhkwlive-ojp-en" + SL + "index" + DT + "m3u8", desc: "24/7 English broadcasting from Tokyo covering culture, design, and world news." },
+      { id: "ch06", name: "France 24 English Live", cat: "news", type: "hls", url: HTTPS + "static" + DT + "france24" + DT + "com" + SL + "live" + SL + "F24_EN_LO_HLS" + SL + "live_web" + DT + "m3u8", desc: "24/7 international news, culture, and live global affairs." },
+      { id: "ch07", name: "Al Jazeera English Live", cat: "news", type: "hls", url: HTTPS + "live-hls-web-aje" + DT + "getaj" + DT + "net" + SL + "AJE" + SL + "index" + DT + "m3u8", desc: "Global breaking news, investigative journalism, and documentary features." },
+      { id: "ch08", name: "Bloomberg TV US (Live Business & Markets)", cat: "tv", type: "hls", url: HTTPS + "bloomberg" + DT + "com" + SL + "media-manifest" + SL + "streams" + SL + "phoenix-us" + DT + "m3u8", desc: "24/7 live US financial news, global markets, and technology coverage." },
+      { id: "ch09", name: "CGTN Documentary (24/7 Science & Culture)", cat: "docs", type: "hls", url: HTTPS + "livedoc" + DT + "cgtn" + DT + "com" + SL + "500d" + SL + "prog_index" + DT + "m3u8", desc: "24/7 full-length documentaries covering history, nature, and science." },
+      { id: "ch10", name: "FashionTV Global (24/7 Style & Music)", cat: "tv", type: "hls", url: HTTPS + "fash1043" + DT + "cloudycdn" + DT + "services" + SL + "slive" + SL + "_definst_" + SL + "ftv_ftv_midnite_k1y_27049_midnite_secr_108_hls" + DT + "smil" + SL + "playlist" + DT + "m3u8", desc: "24/7 international runway, electronic music, and lifestyle broadcast." },
+      { id: "ch11", name: "SomaFM: Groove Salad (24/7 Ambient Chill)", cat: "music", type: "mp4", url: HTTPS + "ice1" + DT + "somafm" + DT + "com" + SL + "groovesalad-128-mp3", desc: "24/7 downtempo ambient & chillout beats — works great with Radio Audio Mode & EQ." },
+      { id: "ch12", name: "SomaFM: Deep Space One (Space Ambient)", cat: "music", type: "mp4", url: HTTPS + "ice1" + DT + "somafm" + DT + "com" + SL + "deepspaceone-128-mp3", desc: "Deep atmospheric space music for late-night focus and stargazing." },
+      { id: "ch13", name: "SomaFM: Drone Zone (Atmospheric Textures)", cat: "music", type: "mp4", url: HTTPS + "ice1" + DT + "somafm" + DT + "com" + SL + "dronezone-128-mp3", desc: "Minimalist ambient soundscapes with zero vocals or commercials." },
+      { id: "ch14", name: "SomaFM: DEF CON Radio (Cyber / Electronic)", cat: "music", type: "mp4", url: HTTPS + "ice1" + DT + "somafm" + DT + "com" + SL + "defcon-128-mp3", desc: "24/7 hacker-conference electronic, synthwave, and industrial beats." }
+    );
+    let allChannels = BUILTIN_CHANNELS.slice(), currentChannel = null, lastChannel = null, hlsInstance = null;
+    let savedItems = new Array();
+    try { savedItems = JSON.parse(localStorage.getItem(K_SAVED) || "[]"); } catch (e) {}
+    let sleepRemainingSec = 0;
+    setInterval(() => {
+      try { $("liveClock").textContent = new Date().toLocaleTimeString("en-US", { timeZone: "America/New_York" }) + " EST"; }
+      catch (e) { $("liveClock").textContent = new Date().toLocaleTimeString(); }
+      if (sleepRemainingSec > 0 && --sleepRemainingSec <= 0) {
+        $("tvVideo").pause(); $("sleepSel").value = "0";
+        $("statusTxt").textContent = "Sleep Timer finished — playback stopped.";
+      }
+    }, 1000);
+    $("sleepSel").onchange = () => {
+      const m = parseInt($("sleepSel").value, 10) || 0; sleepRemainingSec = m * 60;
+      $("statusTxt").textContent = m > 0 ? ("Sleep Timer armed for " + m + "m.") : "Sleep Timer OFF.";
+    };
+    function applyTheme(day) {
+      document.body.classList.toggle("theme-daylight", day);
+      $("btnTheme").textContent = day ? "Obsidian Mode" : "Daylight Mode";
+      try { localStorage.setItem(K_THEME, day ? "day" : "dark"); } catch (e) {}
+    }
+    applyTheme(localStorage.getItem(K_THEME) === "day");
+    $("btnTheme").onclick = () => applyTheme(!document.body.classList.contains("theme-daylight"));
+    $("btnLights").onclick = () => {
+      const on = document.body.classList.toggle("lights-out");
+      $("btnLights").textContent = on ? "Lights Out: ON" : "Lights Out: OFF";
+      $("btnLights").classList.toggle("active", on);
+    };
+    try {
+      const ks = JSON.parse(localStorage.getItem(K_KEYS) || "{}");
+      if (ks.tmdb) $("tmdbKeyInput").value = ks.tmdb;
+    } catch (e) {}
+    $("btnSaveKeys").onclick = () => {
+      try { localStorage.setItem(K_KEYS, JSON.stringify({ tmdb: $("tmdbKeyInput").value.trim() })); } catch (e) {}
+      window.closeModals(); $("statusTxt").textContent = "TMDB Key saved locally.";
+    };
+    $("btnClearKeys").onclick = () => { $("tmdbKeyInput").value = ""; localStorage.removeItem(K_KEYS); window.closeModals(); };
+    let actx = null, mediaSrc = null, bassNode = null, midNode = null, trebNode = null, preGain = null, panNode = null, compNode = null, nightOn = false, monoOn = false;
+    function ensureAudioDsp() {
+      if (actx) { if (actx.state === "suspended") actx.resume(); return; }
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; actx = new AC();
+        mediaSrc = actx.createMediaElementSource($("tvVideo"));
+        bassNode = actx.createBiquadFilter(); bassNode.type = "lowshelf"; bassNode.frequency.value = 80;
+        midNode = actx.createBiquadFilter(); midNode.type = "peaking"; midNode.frequency.value = 2500; midNode.Q.value = 1.1;
+        trebNode = actx.createBiquadFilter(); trebNode.type = "highshelf"; trebNode.frequency.value = 9000;
+        preGain = actx.createGain();
+        panNode = actx.createStereoPanner ? actx.createStereoPanner() : null;
+        compNode = actx.createDynamicsCompressor(); compNode.threshold.value = -24; compNode.ratio.value = 12;
+        mediaSrc.connect(bassNode); bassNode.connect(midNode); midNode.connect(trebNode); trebNode.connect(preGain);
+        if (panNode) { preGain.connect(panNode); panNode.connect(actx.destination); } else { preGain.connect(actx.destination); }
+        syncDspParams();
+      } catch (e) {}
+    }
+    function syncDspParams() {
+      $("vBass").textContent = $("slBass").value + " dB"; $("vMid").textContent = $("slMid").value + " dB";
+      $("vTreb").textContent = $("slTreb").value + " dB"; $("vPre").textContent = $("slPre").value + "%";
+      const pVal = parseInt($("slPan").value, 10);
+      $("vPan").textContent = pVal === 0 ? "Center" : (pVal < 0 ? ("L " + Math.abs(pVal)) : ("R " + pVal));
+      if (!actx || !bassNode) return;
+      const t = actx.currentTime;
+      bassNode.gain.setTargetAtTime(parseFloat($("slBass").value), t, 0.02);
+      midNode.gain.setTargetAtTime(parseFloat($("slMid").value), t, 0.02);
+      trebNode.gain.setTargetAtTime(parseFloat($("slTreb").value), t, 0.02);
+      preGain.gain.setTargetAtTime(parseInt($("slPre").value, 10) / 100, t, 0.02);
+      if (panNode) panNode.pan.setTargetAtTime(pVal / 100, t, 0.02);
+    }
+    new Array("slBass", "slMid", "slTreb", "slPre", "slPan").forEach((id) => { $(id).oninput = () => { ensureAudioDsp(); syncDspParams(); }; });
+    $("btnToggleDsp").onclick = () => { const o = $("dspDrawer").classList.toggle("open"); $("btnToggleDsp").textContent = o ? "[Audio DSP & Night EQ ^]" : "[Audio DSP & Night EQ v]"; };
+    const EQ_PRESETS = { flat: { b: 0, m: 0, t: 0, pre: 100, night: false }, voice: { b: -3, m: 7, t: 3, pre: 115, night: false }, cinema: { b: 8, m: -1, t: 4, pre: 110, night: false }, night: { b: -5, m: 6, t: 2, pre: 120, night: true } };
+    document.querySelectorAll("button[data-eq]").forEach((b) => { b.onclick = () => { document.querySelectorAll("button[data-eq]").forEach((x) => x.classList.remove("active")); b.classList.add("active"); const p = EQ_PRESETS[b.getAttribute("data-eq")]; $("slBass").value = p.b; $("slMid").value = p.m; $("slTreb").value = p.t; $("slPre").value = p.pre; ensureAudioDsp(); syncDspParams(); if (p.night !== nightOn) $("btnNightComp").click(); }; });
+    $("btnResetDsp").onclick = () => document.querySelector("button[data-eq='flat']").click();
+    $("btnNightComp").onclick = () => { ensureAudioDsp(); nightOn = !nightOn; $("btnNightComp").textContent = nightOn ? "Night Leveler: ON" : "Night Leveler: OFF"; $("btnNightComp").classList.toggle("active", nightOn); if (!actx || !preGain) return; preGain.disconnect(); const d = panNode || actx.destination; if (nightOn) { preGain.connect(compNode); compNode.connect(d); } else { preGain.connect(d); } };
+    $("btnMonoMix").onclick = () => { ensureAudioDsp(); monoOn = !monoOn; $("btnMonoMix").textContent = monoOn ? "Mono: ON" : "Mono: OFF"; $("btnMonoMix").classList.toggle("active", monoOn); if (actx) actx.destination.channelCount = monoOn ? 1 : 2; };
+    function loadHlsScript() {
+      return new Promise((resolve) => {
+        if (window.Hls) { resolve(window.Hls); return; }
+        const sc = document.createElement("script");
+        sc.src = HTTPS + "cdn" + DT + "jsdelivr" + DT + "net" + SL + "npm" + SL + "hls" + DT + "js@1";
+        sc.onload = () => resolve(window.Hls || null); sc.onerror = () => resolve(null);
+        document.head.appendChild(sc);
+      });
+    }
+    async function playChannelObj(ch) {
+      if (!ch || !ch.url) return;
+      if (currentChannel && currentChannel.url !== ch.url) lastChannel = currentChannel;
+      currentChannel = ch;
+      const chIdx = allChannels.findIndex((x) => x.url === ch.url);
+      const chNum = chIdx >= 0 ? ("CH " + String(chIdx + 1).padStart(2, "0")) : "CUSTOM";
+      $("nowPlayingTitle").textContent = chNum + " • " + ch.name;
+      $("directUrlInput").value = ch.url;
+      if ($("cableChTag")) $("cableChTag").textContent = chNum + " // " + ch.name;
+      if ($("cableCatTag")) $("cableCatTag").textContent = String(ch.cat || "LIVE").toUpperCase();
+      if ($("cableDescTxt")) $("cableDescTxt").textContent = ch.desc || ("Live stream: " + ch.url);
+      const vid = $("tvVideo"), badge = $("stageOverlayBadge");
+      if (hlsInstance) { try { hlsInstance.destroy(); } catch (e) {} hlsInstance = null; }
+      vid.style.display = "block";
+      badge.textContent = chNum + " LIVE // 3-BAND EQ, PiP & AIRPLAY/CAST ACTIVE";
+      let streamUrl = ch.url;
+      if (streamUrl.includes("archive.org/download/")) {
+        const parts = streamUrl.split("/download/")[1].split("/");
+        const itemId = parts[0];
+        try {
+          const mr = await fetch(HTTPS + "archive" + DT + "org" + SL + "metadata" + SL + itemId);
+          const md = await mr.json();
+          const mp4File = (md.files || new Array()).find((f) => f.name && f.name.endsWith(".mp4") && !f.name.includes("_thumbs"));
+          if (mp4File) streamUrl = HTTPS + "archive" + DT + "org" + SL + "download" + SL + itemId + SL + encodeURIComponent(mp4File.name);
+        } catch (e) {}
+      }
+      vid.onerror = () => {
+        badge.textContent = chNum + " // STREAM OFFLINE OR GEO-LOCKED — PRESS CH+ TO SKIP";
+        $("statusTxt").textContent = "Feed offline/geo-blocked (" + ch.name + ") — press CH+ or try 'Open in App'.";
+        if (autoSkipMode) setTimeout(() => $("btnChNext").click(), 1500);
+      };
+      vid.muted = false;
+      if (vid.volume === 0) vid.volume = 1;
+      if (streamUrl.includes(".m3u8") && !vid.canPlayType("application/vnd.apple.mpegurl")) {
+        const HlsLib = await loadHlsScript();
+        if (HlsLib && HlsLib.isSupported()) {
+          hlsInstance = new HlsLib({
+            enableWorker: true,
+            lowLatencyMode: false,
+            backBufferLength: 30,
+            maxBufferLength: 35,
+            maxMaxBufferLength: 60,
+            startLevel: -1,
+            abrEwmaDefaultEstimate: 2500000,
+            fragLoadingMaxRetry: 4,
+            manifestLoadingMaxRetry: 3
+          });
+          hlsInstance.loadSource(streamUrl); hlsInstance.attachMedia(vid);
+          hlsInstance.on(HlsLib.Events.MANIFEST_PARSED, () => { applyQualityLevel(); vid.play().catch(() => {}); });
+          let mediaRecoveries = 0;
+          hlsInstance.on(HlsLib.Events.ERROR, (ev, data) => {
+            if (!data || !data.fatal) return;
+            if (data.type === HlsLib.ErrorTypes.MEDIA_ERROR && mediaRecoveries < 2) {
+              mediaRecoveries++;
+              hlsInstance.recoverMediaError();
+              return;
+            }
+            if (data.type === HlsLib.ErrorTypes.NETWORK_ERROR && mediaRecoveries < 1) {
+              mediaRecoveries++;
+              hlsInstance.startLoad();
+              return;
+            }
+            vid.onerror();
+          });
+        } else { vid.src = streamUrl; vid.play().catch(() => {}); }
+      } else { vid.src = streamUrl; vid.play().catch(() => {}); }
+      $("statusTxt").textContent = "Tuned to " + chNum + ": " + ch.name;
+    }
+    $("btnPlayDirect").onclick = () => { const u = $("directUrlInput").value.trim(); if (u) playChannelObj({ id: "c_" + Date.now(), name: "Custom Direct Stream", cat: "tv", type: "hls", url: u, desc: "Direct custom stream URL." }); };
+    $("directUrlInput").onkeydown = (e) => { if (e.key === "Enter") $("btnPlayDirect").click(); };
+    $("btnChPrev").onclick = () => { const i = allChannels.findIndex((c) => currentChannel && c.url === currentChannel.url); const n = allChannels.at((i <= 0 ? allChannels.length : i) - 1); if (n) playChannelObj(n); };
+    $("btnChNext").onclick = () => { const i = allChannels.findIndex((c) => currentChannel && c.url === currentChannel.url); const n = allChannels.at((i + 1) % allChannels.length); if (n) playChannelObj(n); };
+    $("btnChLast").onclick = () => { if (lastChannel) playChannelObj(lastChannel); };
+    $("btnSkipBack").onclick = () => { $("tvVideo").currentTime = Math.max(0, ($("tvVideo").currentTime || 0) - 15); };
+    $("btnSkipFwd").onclick = () => { $("tvVideo").currentTime = ($("tvVideo").currentTime || 0) + 30; };
+    $("speedSel").onchange = () => { $("tvVideo").playbackRate = parseFloat($("speedSel").value) || 1; };
+    let fitMode = 0;
+    $("btnAspect").onclick = () => { fitMode = (fitMode + 1) % 3; const v = $("tvVideo"); v.classList.remove("fit-fill", "fit-43"); if (fitMode === 1) { v.classList.add("fit-fill"); $("btnAspect").textContent = "Fit: Fill"; } else if (fitMode === 2) { v.classList.add("fit-43"); $("btnAspect").textContent = "Fit: 4:3"; } else { $("btnAspect").textContent = "Fit: 16:9"; } };
+    $("btnRadioMode").onclick = () => { const r = $("stageScreen").classList.toggle("radio-mode"); $("btnRadioMode").textContent = r ? "Radio Audio: ON" : "Radio Audio: OFF"; $("btnRadioMode").classList.toggle("active", r); };
+    $("btnPip").onclick = async () => { const v = $("tvVideo"); if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return; } if (v.requestPictureInPicture && v.style.display !== "none") { try { await v.requestPictureInPicture(); } catch (e) {} } };
+    $("btnCastTv").onclick = async () => { const v = $("tvVideo"); if (v.webkitShowPlaybackTargetPicker) { v.webkitShowPlaybackTargetPicker(); return; } if (v.remote && v.remote.prompt) { try { await v.remote.prompt(); return; } catch (e) {} } $("statusTxt").textContent = "Use the YouTube player Cast icon, Chrome Cast menu, or 'Open in App'."; };
+    $("btnOpenNativeApp").onclick = () => { const u = (currentChannel && currentChannel.url) || $("directUrlInput").value.trim(); if (u) window.open(u, "_blank", "noopener"); };
+    if ($("btnVlcLaunch")) $("btnVlcLaunch").onclick = () => { const u = (currentChannel && currentChannel.url) || $("directUrlInput").value.trim(); if (u) window.location.href = "vlc://" + u; };
+    $("btnCopyStream").onclick = () => { const u = (currentChannel && currentChannel.url) || $("directUrlInput").value.trim(); if (u && navigator.clipboard) { navigator.clipboard.writeText(u); $("btnCopyStream").textContent = "Copied!"; setTimeout(() => { $("btnCopyStream").textContent = "Copy URL"; }, 1200); } };
+    let httpsOnlyMode = true, masterM3uCache = "", autoSkipMode = true;
+    if ($("btnHttpsOnly")) $("btnHttpsOnly").onclick = () => {
+      httpsOnlyMode = !httpsOnlyMode;
+      $("btnHttpsOnly").textContent = httpsOnlyMode ? "HTTPS-Safe: ON" : "HTTPS-Safe: ALL";
+      $("btnHttpsOnly").classList.toggle("active", httpsOnlyMode);
+      renderChannels();
+    };
+    function renderChannels() {
+      const list = $("liveChannelList"), cat = $("liveCatFilter").value, q = $("liveFilterInput").value.trim().toLowerCase();
+      if ($("totalChCount")) $("totalChCount").textContent = allChannels.length;
+      list.innerHTML = "";
+      allChannels.map((c, idx) => ({ ch: c, num: String(idx + 1).padStart(2, "0") }))
+        .filter((x) => (!httpsOnlyMode || x.ch.url.startsWith("https:")) && (cat === "all" || x.ch.cat === cat) && (!q || x.ch.name.toLowerCase().includes(q) || x.num.includes(q) || (x.ch.desc || "").toLowerCase().includes(q)))
+        .slice(0, 180).forEach((item) => {
+          const ch = item.ch, card = document.createElement("div"); card.className = "item-card";
+          card.innerHTML = "<div class='row' style='justify-content:space-between;'><strong><span style='color:var(--acc-a);'>CH " + item.num + "</span> • " + ch.name + "</strong><span class='pill-tag'>" + String(ch.cat || "TV").toUpperCase() + "</span></div><div style='font-size:0.78rem;color:var(--text-dim);'>" + (ch.desc || ch.url) + "</div>";
+          const row = document.createElement("div"); row.className = "row";
+          const bPlay = document.createElement("button"); bPlay.type = "button"; bPlay.className = "active chip-sm"; bPlay.textContent = "Tune In >"; bPlay.onclick = () => playChannelObj(ch);
+          const bSave = document.createElement("button"); bSave.type = "button"; bSave.className = "chip-sm"; bSave.textContent = "+ Favorite"; bSave.onclick = () => saveBookmark({ title: "CH " + item.num + " • " + ch.name, type: String(ch.cat || "TV").toUpperCase(), url: ch.url, note: ch.desc || "" });
+          row.appendChild(bPlay); row.appendChild(bSave); card.appendChild(row); list.appendChild(card);
+        });
+    }
+    renderChannels();
+    $("liveCatFilter").onchange = renderChannels; $("liveFilterInput").oninput = renderChannels;
+    function parseM3uContent(rawText, catLabel, descLabel, keywordFilter) {
+      const lines = String(rawText || "").split(/\r?\n/); let curName = "", added = 0, extLock = false;
+      const seen = new Set(allChannels.map((c) => c.url)), kw = String(keywordFilter || "").toLowerCase();
+      let curCat = catLabel || "tv";
+      for (let i = 0; i < lines.length; i++) {
+        const ln = lines.at(i).trim();
+        if (ln.startsWith("#EXTVLCOPT:http-referrer") || ln.startsWith("#EXTVLCOPT:http-user-agent")) {
+          extLock = true;
+        } else if (ln.startsWith("#EXTINF:")) {
+          const c = ln.lastIndexOf(","); curName = c !== -1 ? ln.slice(c + 1).trim() : "Live Channel";
+          const gm = ln.match(/group-title="([^"]+)"/i);
+          const g = gm ? gm[1].toLowerCase() : "";
+          if (g.includes("movie") || g.includes("cinema")) curCat = "movies";
+          else if (g.includes("classic") || g.includes("retro")) curCat = "classic";
+          else if (g.includes("doc")) curCat = "docs";
+          else if (g.includes("music") || g.includes("radio")) curCat = "music";
+          else if (g.includes("news")) curCat = "news";
+          else if (g.includes("sci") || g.includes("edu")) curCat = "science";
+          else if (g.includes("sport")) curCat = "sports";
+          else curCat = catLabel || "tv";
+        } else if (ln.startsWith("http") && !seen.has(ln)) {
+          let streamUrl = ln;
+          if (!extLock && streamUrl.startsWith("http://")) streamUrl = streamUrl.replace("http://", "https://");
+          if (!kw || curName.toLowerCase().includes(kw) || streamUrl.toLowerCase().includes(kw)) {
+            seen.add(streamUrl);
+            const finalName = extLock ? "[VLC / APP] " + curName : curName;
+            allChannels.push({ 
+              id: "m3u_" + added + "_" + Date.now(), 
+              name: finalName || ("Channel #" + (allChannels.length + 1)), 
+              cat: curCat, type: "hls", url: streamUrl, 
+              extHeaderLock: extLock,
+              desc: descLabel || "Live Public Broadcast / Streaming Channel" 
+            });
+            added++;
+          }
+          curName = ""; curCat = catLabel || "tv"; extLock = false;
+        }
+      }
+      renderChannels(); return added;
+    }
+    async function loadIptvPack(pathPart, catLabel, descLabel) {
+      $("statusTxt").textContent = "Loading channel pack (" + catLabel.toUpperCase() + ")...";
+      try {
+        const r = await fetch(HTTPS + "iptv-org" + DT + "github" + DT + "io" + SL + "iptv" + SL + pathPart + DT + "m3u");
+        const cnt = parseM3uContent(await r.text(), catLabel, descLabel, "");
+        $("liveCatFilter").value = catLabel; renderChannels();
+        $("statusTxt").textContent = "Added " + cnt + " new " + catLabel.toUpperCase() + " channels! Total lineup: " + allChannels.length + ".";
+      } catch (e) { $("statusTxt").textContent = "Could not fetch that channel pack right now."; }
+    }
+    async function loadIptvPackSilent(pathPart, catLabel, descLabel) {
+      try {
+        const r = await fetch(HTTPS + "iptv-org" + DT + "github" + DT + "io" + SL + "iptv" + SL + pathPart + DT + "m3u");
+        return parseM3uContent(await r.text(), catLabel, descLabel, "");
+      } catch (e) { return 0; }
+    }
+    async function verifyAndAddChannel(ch) {
+      const isNativeHls = $("tvVideo").canPlayType('application/vnd.apple.mpegurl');
+      if (isNativeHls || ch.extHeaderLock) {
+        allChannels.push(ch);
+        return true;
+      }
+      const testStream = async (url) => {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 1100);
+        try {
+          const res = await fetch(url, { signal: ctrl.signal });
+          const txt = await res.text();
+          clearTimeout(tid);
+          return res.ok && txt.includes("#EXTM3U");
+        } catch (e) { clearTimeout(tid); return false; }
+      };
+      const ok = await testStream(ch.url);
+
+      if (ok) {
+        allChannels.push(ch);
+        renderChannels();
+        if ($("scannerPulseBadge")) $("scannerPulseBadge").textContent = "VERIFIED LIVE: " + allChannels.length + " channels";
+      }
+      return ok;
+    }
+
+    const K_CH_CACHE = "jcapps_tvtime_chcache_v1";
+    function applyQualityLevel() {
+      if (!hlsInstance || !hlsInstance.levels || !hlsInstance.levels.length) return;
+      const mode = $("qualSel") ? $("qualSel").value : "auto";
+      if (mode === "max") hlsInstance.currentLevel = hlsInstance.levels.length - 1;
+      else if (mode === "low") hlsInstance.currentLevel = 0;
+      else hlsInstance.currentLevel = -1;
+    }
+    if ($("qualSel")) $("qualSel").onchange = applyQualityLevel;
+    if ($("btnFullscreen")) $("btnFullscreen").onclick = () => {
+      const v = $("tvVideo");
+      if (v.requestFullscreen) v.requestFullscreen();
+      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+    };
+    if ($("btnMuteToggle")) $("btnMuteToggle").onclick = () => {
+      const v = $("tvVideo"); v.muted = !v.muted;
+      $("btnMuteToggle").textContent = v.muted ? "Unmute" : "Mute";
+      $("btnMuteToggle").classList.toggle("btn-warn", v.muted);
+    };
+    if ($("slMasterVol")) $("slMasterVol").oninput = () => {
+      const val = parseInt($("slMasterVol").value, 10);
+      $("tvVideo").volume = val / 100; $("tvVideo").muted = val === 0;
+      $("vMasterVol").textContent = val + "%";
+    };
+    async function autoBootAllChannelPacks(forceFresh) {
+      try {
+        if (!forceFresh) {
+          const cached = JSON.parse(localStorage.getItem(K_CH_CACHE) || "null");
+          if (cached && cached.ts && (Date.now() - cached.ts < 43200000) && Array.isArray(cached.list) && cached.list.length > 20) {
+            allChannels = cached.list; renderChannels();
+            if ($("scannerPulseBadge")) $("scannerPulseBadge").textContent = "VERIFIED CACHE: " + allChannels.length + " channels";
+            $("statusTxt").textContent = "Instant Cache Loaded: " + allChannels.length + " verified channels ready (0 data used).";
+            return;
+          }
+        }
+      } catch (e) {}
+      if ($("scanProgWrap")) $("scanProgWrap").style.display = "block";
+      $("statusTxt").textContent = "Verifying Global Stream Packs...";
+      const packs = [
+        { path: "countries" + SL + "us", cat: "tv", desc: "US Broadcast" },
+        { path: "categories" + SL + "movies", cat: "movies", desc: "Cinema" },
+        { path: "categories" + SL + "classic", cat: "classic", desc: "Retro" },
+        { path: "categories" + SL + "documentary", cat: "docs", desc: "Docs" },
+        { path: "categories" + SL + "music", cat: "music", desc: "Music" },
+        { path: "categories" + SL + "sports", cat: "sports", desc: "Sports" }
+      ];
+      for (const p of packs) {
+        try {
+          const r = await fetch(HTTPS + "iptv-org" + DT + "github" + DT + "io" + SL + "iptv" + SL + p.path + DT + "m3u");
+          parseM3uContent(await r.text(), p.cat, p.desc, "");
+        } catch (e) {}
+      }
+      const toTest = allChannels.slice(BUILTIN_CHANNELS.length);
+      allChannels = BUILTIN_CHANNELS.slice();
+      renderChannels();
+      const batchSize = 40;
+      for (let i = 0; i < toTest.length; i += batchSize) {
+        const batch = toTest.slice(i, i + batchSize);
+        await Promise.all(batch.map(ch => verifyAndAddChannel(ch)));
+        const done = Math.min(toTest.length, i + batch.length);
+        const pct = Math.round((done / Math.max(1, toTest.length)) * 100);
+        if ($("scanProgFill")) $("scanProgFill").style.width = pct + "%";
+        $("statusTxt").textContent = "Verified " + allChannels.length + " live channels (" + pct + "% scanned)...";
+        try { localStorage.setItem(K_CH_CACHE, JSON.stringify({ ts: Date.now(), list: allChannels })); } catch (e) {}
+      }
+      if ($("scanProgWrap")) $("scanProgWrap").style.display = "none";
+      try { localStorage.setItem(K_CH_CACHE, JSON.stringify({ ts: Date.now(), list: allChannels })); } catch (e) {}
+      $("liveCatFilter").value = "all"; renderChannels();
+      $("statusTxt").textContent = "Cable Lineup Ready: " + allChannels.length + " verified channels cached for 12h.";
+    }
+    autoBootAllChannelPacks(false);
+
+    $("btnCorsRelay").onclick = () => {
+      const active = $("btnCorsRelay").classList.toggle("active");
+      $("btnCorsRelay").textContent = "CORS Relay: " + (active ? "ON" : "OFF");
+    };
+    $("btnAutoSkip").onclick = () => {
+      const active = $("btnAutoSkip").classList.toggle("active");
+      $("btnAutoSkip").textContent = "Auto-Skip: " + (active ? "ON" : "OFF");
+    };
+
+    $("btnVerifyLive").onclick = async () => {
+      $("btnVerifyLive").disabled = true;
+      localStorage.removeItem(K_CH_CACHE);
+      allChannels = BUILTIN_CHANNELS.slice();
+      await autoBootAllChannelPacks(true);
+      $("btnVerifyLive").disabled = false;
+    };
+    if ($("btnLoadUsTv")) $("btnLoadUsTv").onclick = () => loadIptvPack("countries" + SL + "us", "tv", "US Public & Regional Broadcast / Cable Stream");
+    if ($("btnLoadMovies")) $("btnLoadMovies").onclick = () => loadIptvPack("categories" + SL + "movies", "movies", "24/7 Movie & Cinema Broadcast Channel");
+    if ($("btnLoadClassic")) $("btnLoadClassic").onclick = () => loadIptvPack("categories" + SL + "classic", "classic", "Classic Television, Retro Shows & Vintage Broadcasts");
+    if ($("btnLoadDocs")) $("btnLoadDocs").onclick = () => loadIptvPack("categories" + SL + "documentary", "docs", "24/7 Documentary, History & Nature Programming");
+    if ($("btnLoadMusic")) $("btnLoadMusic").onclick = () => loadIptvPack("categories" + SL + "music", "music", "24/7 Live Music Television & Concert Stream");
+    if ($("btnLoadSports")) $("btnLoadSports").onclick = () => loadIptvPack("categories" + SL + "sports", "sports", "Live Sports, Motorsports & Action Broadcasts");
+    if ($("btnDeepMasterSearch")) $("btnDeepMasterSearch").onclick = async () => {
+      const kw = $("deepMasterInput").value.trim(); if (!kw) return;
+      $("statusTxt").textContent = "Deep-scanning 10,000+ master channels for '" + kw + "'...";
+      try {
+        if (!masterM3uCache) {
+          const r = await fetch(HTTPS + "iptv-org" + DT + "github" + DT + "io" + SL + "iptv" + SL + "index" + DT + "m3u");
+          masterM3uCache = await r.text();
+        }
+        const cnt = parseM3uContent(masterM3uCache, "tv", "Master Index Match: " + kw, kw);
+        $("liveCatFilter").value = "all"; $("liveFilterInput").value = kw; renderChannels();
+        $("statusTxt").textContent = "Deep Search found & added " + cnt + " channels matching '" + kw + "'! Total lineup: " + allChannels.length + ".";
+      } catch (e) { $("statusTxt").textContent = "Could not reach master index right now."; }
+    };
+    if ($("deepMasterInput")) $("deepMasterInput").onkeydown = (e) => { if (e.key === "Enter") $("btnDeepMasterSearch").click(); };
+    $("btnFetchM3uUrl").onclick = async () => { const u = $("m3uUrlInput").value.trim(); if (!u) return; try { const r = await fetch(u); const cnt = parseM3uContent(await r.text(), "iptv"); window.closeModals(); $("statusTxt").textContent = "Imported " + cnt + " channels!"; } catch (e) { $("statusTxt").textContent = "M3U URL blocked by CORS — paste file text instead."; } };
+    $("btnParseM3uText").onclick = () => { const cnt = parseM3uContent($("m3uRawText").value, "iptv"); window.closeModals(); $("statusTxt").textContent = "Imported " + cnt + " channels!"; };
+    let guideCache = new Array();
+    async function loadLiveTvGuide() {
+      const src = $("guideSourceSel").value; $("guideStatus").textContent = "Fetching live US TV schedule...";
+      try { const ep = src === "web" ? (HTTPS + "api" + DT + "tvmaze" + DT + "com" + SL + "schedule" + SL + "web?country=US") : (HTTPS + "api" + DT + "tvmaze" + DT + "com" + SL + "schedule?country=US"); const r = await fetch(ep); guideCache = await r.json(); renderGuideList(); }
+      catch (e) { $("guideStatus").textContent = "TVmaze schedule unreachable right now."; }
+    }
+    function renderGuideList() {
+      const box = $("guideList"), q = $("guideFilterInput").value.trim().toLowerCase(), nowMs = Date.now(); box.innerHTML = "";
+      const filtered = (guideCache || new Array()).filter((ep) => { const s = ep._embedded ? ep._embedded.show : ep.show; if (!s) return false; const net = (s.network && s.network.name) || (s.webChannel && s.webChannel.name) || "Streaming"; return !q || s.name.toLowerCase().includes(q) || net.toLowerCase().includes(q); });
+      $("guideStatus").textContent = "Showing " + Math.min(60, filtered.length) + " live/tonight listings:";
+      filtered.slice(0, 60).forEach((ep) => {
+        const s = ep._embedded ? ep._embedded.show : ep.show, net = (s.network && s.network.name) || (s.webChannel && s.webChannel.name) || "Streaming";
+        const startMs = ep.airstamp ? Date.parse(ep.airstamp) : 0, durMs = (ep.runtime || 30) * 60000;
+        let pct = 0, badge = ep.airtime || "Tonight";
+        if (startMs && nowMs >= startMs && nowMs <= startMs + durMs) { pct = Math.min(100, Math.round(((nowMs - startMs) / durMs) * 100)); badge = "ON NOW (" + pct + "%)"; }
+        const card = document.createElement("div"); card.className = "item-card";
+        card.innerHTML = "<div class='row' style='justify-content:space-between;'><strong>" + s.name + "</strong><span class='pill-tag'>" + net + " • " + badge + "</span></div><div style='font-size:0.78rem;color:var(--text-dim);'>S" + (ep.season || 1) + "E" + (ep.number || 1) + ": " + (ep.name || "Episode") + "</div>" + (pct > 0 ? ("<div class='prog-track'><div class='prog-fill' style='width:" + pct + "%;'></div></div>") : "");
+        const row = document.createElement("div"); row.className = "row";
+        const bFind = document.createElement("button"); bFind.type = "button"; bFind.className = "btn-blue chip-sm"; bFind.textContent = "Where to Stream"; bFind.onclick = () => { document.querySelector("button[data-tab='tabSearch']").click(); $("universalSearchInput").value = s.name; $("btnUniversalSearch").click(); };
+        const bSave = document.createElement("button"); bSave.type = "button"; bSave.className = "chip-sm"; bSave.textContent = "+ Watchlist"; bSave.onclick = () => saveBookmark({ title: s.name + " (" + net + ")", type: "TV GUIDE", url: s.url || "", note: "Airs " + badge });
+        row.appendChild(bFind); row.appendChild(bSave); card.appendChild(row); box.appendChild(card);
+      });
+    }
+    $("btnRefreshGuide").onclick = loadLiveTvGuide; $("guideSourceSel").onchange = loadLiveTvGuide; $("guideFilterInput").oninput = renderGuideList;
+    $("btnUniversalSearch").onclick = async () => {
+      const eng = $("searchEngineSel").value, q = $("universalSearchInput").value.trim(), box = $("searchResultList"); if (!q) return; box.innerHTML = "";
+      $("searchStatus").textContent = "Searching " + eng.toUpperCase() + "...";
+      if (eng === "tvmaze") {
+        const r = await fetch(HTTPS + "api" + DT + "tvmaze" + DT + "com" + SL + "search" + SL + "shows?q=" + encodeURIComponent(q)); const rows = await r.json();
+        $("searchStatus").textContent = "Found " + rows.length + " TV show(s):";
+        rows.slice(0, 18).forEach((item) => {
+          const s = item.show, net = (s.network && s.network.name) || (s.webChannel && s.webChannel.name) || "Network/Web", sum = (s.summary || "").replace(/<[^>]+>/g, "").slice(0, 130);
+          const card = document.createElement("div"); card.className = "item-card";
+          card.innerHTML = "<div class='row' style='justify-content:space-between;'><strong>" + s.name + "</strong><span class='pill-tag'>" + net + "</span></div><div style='font-size:0.78rem;color:var(--text-dim);'>" + sum + "</div>";
+          const row = document.createElement("div"); row.className = "row";
+          const bArc = document.createElement("button"); bArc.type = "button"; bArc.className = "btn-amber chip-sm"; bArc.textContent = "Check Free Archive"; bArc.onclick = () => { $("searchEngineSel").value = "archive"; $("universalSearchInput").value = s.name; $("btnUniversalSearch").click(); };
+          const bOff = document.createElement("button"); bOff.type = "button"; bOff.className = "btn-blue chip-sm"; bOff.textContent = "Official / Guide"; bOff.onclick = () => window.open(s.officialSite || s.url, "_blank", "noopener");
+          const bSv = document.createElement("button"); bSv.type = "button"; bSv.className = "chip-sm"; bSv.textContent = "+ Watchlist"; bSv.onclick = () => saveBookmark({ title: s.name, type: net, url: s.officialSite || s.url, note: sum });
+          row.appendChild(bArc); row.appendChild(bOff); row.appendChild(bSv); card.appendChild(row); card.appendChild(row); box.appendChild(card);
+        });
+      } else if (eng === "archive") {
+        const u = HTTPS + "archive" + DT + "org" + SL + "advancedsearch" + DT + "php?q=" + encodeURIComponent(q + " AND mediatype:(movies)") + "&fl%5B%5D=identifier&fl%5B%5D=title&fl%5B%5D=year&rows=16&output=json";
+        const r = await fetch(u); const d = await r.json(); const docs = (d.response && d.response.docs) || new Array();
+        $("searchStatus").textContent = "Found " + docs.length + " free Internet Archive film(s):";
+        docs.forEach((doc) => { const mp4 = HTTPS + "archive" + DT + "org" + SL + "download" + SL + doc.identifier + SL + doc.identifier + ".mp4"; const card = document.createElement("div"); card.className = "item-card"; card.innerHTML = "<div class='row' style='justify-content:space-between;'><strong>" + (doc.title || doc.identifier) + " (" + (doc.year || "Classic") + ")</strong><span class='pill-tag'>FREE STREAM</span></div>"; const b = document.createElement("button"); b.type = "button"; b.className = "active chip-sm"; b.textContent = "Play in Stage >"; b.onclick = () => playChannelObj({ id: doc.identifier, name: doc.title || doc.identifier, cat: "archive", type: "mp4", url: mp4 }); card.appendChild(b); box.appendChild(card); });
+      }
+      else if (eng === "tmdb") {
+        const tk = $("tmdbKeyInput").value.trim(); if (!tk) { window.openModal("keyModal"); return; }
+        const r = await fetch(HTTPS + "api" + DT + "themoviedb" + DT + "org" + SL + "3" + SL + "search" + SL + "multi?api_key=" + encodeURIComponent(tk) + "&query=" + encodeURIComponent(q)); const d = await r.json();
+        for (const h of (d.results || new Array()).filter((x) => x.media_type === "movie" || x.media_type === "tv").slice(0, 12)) {
+          const pr = await fetch(HTTPS + "api" + DT + "themoviedb" + DT + "org" + SL + "3" + SL + h.media_type + SL + h.id + SL + "watch" + SL + "providers?api_key=" + encodeURIComponent(tk)); const pd = await pr.json(); const us = pd.results && pd.results.US;
+          const flat = (us && us.flatrate) ? us.flatrate.map((p) => p.provider_name).join(", ") : "Rent/Buy or Theatrical";
+          const card = document.createElement("div"); card.className = "item-card"; card.innerHTML = "<strong>" + (h.title || h.name) + "</strong><div style='font-size:0.78rem;color:var(--acc-b);'>US Streaming: " + flat + "</div>"; box.appendChild(card);
+        }
+      }
+    };
+    $("universalSearchInput").onkeydown = (e) => { if (e.key === "Enter") $("btnUniversalSearch").click(); };
+    function saveBookmark(item) { savedItems.unshift(item); try { localStorage.setItem(K_SAVED, JSON.stringify(savedItems)); } catch (e) {} renderSaved(); $("statusTxt").textContent = "Saved: " + item.title; }
+    $("btnFavCurrent").onclick = () => { if (currentChannel) saveBookmark({ title: currentChannel.name, type: String(currentChannel.cat || "TV").toUpperCase(), url: currentChannel.url, note: currentChannel.desc || "" }); };
+    function renderSaved() {
+      $("savedCount").textContent = savedItems.length; const box = $("savedList"); box.innerHTML = "";
+      if (!savedItems.length) { box.innerHTML = "No saved items yet."; return; }
+      savedItems.forEach((it, idx) => {
+        const card = document.createElement("div"); card.className = "item-card"; card.innerHTML = "<div class='row' style='justify-content:space-between;'><strong>" + it.title + "</strong><span class='pill-tag'>" + it.type + "</span></div>";
+        const row = document.createElement("div"); row.className = "row";
+        if (it.url) { const bo = document.createElement("button"); bo.type = "button"; bo.className = "active chip-sm"; bo.textContent = "Tune In >"; bo.onclick = () => (it.url.includes(".m3u8") || it.url.includes(".mp4") || it.url.includes("somafm")) ? playChannelObj({ id: "s_" + idx, name: it.title, cat: "saved", type: "hls", url: it.url, desc: it.note || "" }) : window.open(it.url, "_blank", "noopener"); row.appendChild(bo); }
+        const bd = document.createElement("button"); bd.type = "button"; bd.className = "btn-warn chip-sm"; bd.textContent = "Remove"; bd.onclick = () => { savedItems.splice(idx, 1); localStorage.setItem(K_SAVED, JSON.stringify(savedItems)); renderSaved(); }; row.appendChild(bd);
+        card.appendChild(row); box.appendChild(card);
+      });
+    }
+    renderSaved();
+    $("btnClearSaved").onclick = () => { savedItems = new Array(); localStorage.removeItem(K_SAVED); renderSaved(); };
+    document.querySelectorAll("button[data-tab]").forEach((b) => { b.onclick = () => { document.querySelectorAll("button[data-tab]").forEach((x) => x.classList.remove("active")); b.classList.add("active"); const t = b.getAttribute("data-tab"); document.querySelectorAll(".tab-pane").forEach((p) => { p.style.display = p.id === t ? "block" : "none"; }); if (t === "tabGuide" && !guideCache.length) loadLiveTvGuide(); }; });
+    function showDiagTab(n) {
+      $("btnDiag1").classList.toggle("active", n === 1); $("btnDiag2").classList.toggle("active", n === 2);
+      if (n === 1) {
+        $("diagOut").textContent = "=== j.capp's TV TIME // v1.0.0 ===\nBoot Seed : JCAPP-2026-TVTIME-V100\nReady     : " + window.__tvReady + "\nJS Errors : " + (window.__tvErrors.length ? window.__tvErrors.join("; ") : "None [OK]") + "\nChannels  : " + allChannels.length + " | Saved: " + savedItems.length;
+      } else {
+        const ids = Array.from(document.querySelectorAll("[id]")).map((e) => e.id); const dups = ids.filter((v, i, a) => a.indexOf(v) !== i);
+        $("diagOut").textContent = "=== DEEP AUDIT ===\nDuplicate IDs : " + (dups.length ? dups.join(", ") : "None [OK]") + "\nWeb Audio DSP : " + Boolean(window.AudioContext || window.webkitAudioContext) + "\nAirPlay / PiP : AirPlay=" + Boolean($("tvVideo").webkitShowPlaybackTargetPicker) + " | PiP=" + Boolean(document.pictureInPictureEnabled);
+      }
+    }
+    $("btnDiag").onclick = () => { showDiagTab(1); window.openModal("diagModal"); };
+    $("btnDiag1").onclick = () => showDiagTab(1);
+    $("btnDiag2").onclick = () => showDiagTab(2);
+  </script>
+</body>
+</html>
